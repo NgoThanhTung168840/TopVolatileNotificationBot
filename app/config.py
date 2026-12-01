@@ -55,6 +55,8 @@ class Settings(BaseSettings):
 
     RECONNECT_BASE_SECONDS: PositiveDecimal = Decimal("1")
     RECONNECT_MAX_SECONDS: PositiveDecimal = Decimal("60")
+    STABLE_CONNECTION_RESET_SECONDS: PositiveInt = 300
+    ADMIN_ALERT_COOLDOWN_SECONDS: NonNegativeInt = 900
 
     EXCLUDED_SYMBOLS: tuple[str, ...] = ()
     EXCLUDED_BASE_ASSETS: tuple[str, ...] = ("USDC", "FDUSD", "TUSD", "USDP", "DAI")

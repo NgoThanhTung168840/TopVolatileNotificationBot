@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-import random
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -15,6 +15,7 @@ from app.binance.parser import parse_kline_message
 from app.exceptions import MarketDataError
 from app.health import IngestionHealth
 from app.market.bucket_store import BucketStore, BucketUpdate
+from app.runtime import FullJitterBackoff
 
 
 def split_symbols(symbols: Iterable[str], max_streams: int) -> tuple[tuple[str, ...], ...]:
@@ -130,6 +131,8 @@ class BinanceWebSocketClient:
         *,
         reconnect_base_seconds: Decimal = Decimal("1"),
         reconnect_max_seconds: Decimal = Decimal("60"),
+        stable_reset_seconds: float = 300.0,
+        backoff: FullJitterBackoff | None = None,
     ) -> None:
         if not symbols:
             raise ValueError("symbols must not be empty")
@@ -137,11 +140,18 @@ class BinanceWebSocketClient:
         self._url = f"{base_url.rstrip('/')}/stream"
         self._symbols = symbols
         self._pipeline = pipeline
-        self._base_delay = float(reconnect_base_seconds)
-        self._max_delay = float(reconnect_max_seconds)
+        if stable_reset_seconds <= 0:
+            raise ValueError("stable_reset_seconds must be positive")
+        self._stable_reset_seconds = stable_reset_seconds
+        self._backoff = backoff or FullJitterBackoff(
+            float(reconnect_base_seconds),
+            float(reconnect_max_seconds),
+        )
 
-    async def consume_once(self, stop: asyncio.Event) -> None:
+    async def consume_once(self, stop: asyncio.Event) -> float:
         async with self._session.ws_connect(self._url, autoping=True, heartbeat=None) as socket:
+            connected_at = time.monotonic()
+            self._pipeline.health.mark_connected()
             await socket.send_json(subscription_payload(self._symbols, "kline-subscribe"))
             async for message in socket:
                 if stop.is_set():
@@ -150,27 +160,29 @@ class BinanceWebSocketClient:
                     aiohttp.WSMsgType.TEXT,
                     aiohttp.WSMsgType.BINARY,
                 }:
-                    self._pipeline.ingest(message.data)
+                    if self._pipeline.ingest(message.data):
+                        self._pipeline.health.mark_event()
                 elif message.type in {
                     aiohttp.WSMsgType.CLOSE,
                     aiohttp.WSMsgType.CLOSED,
                     aiohttp.WSMsgType.ERROR,
                 }:
                     break
+            return time.monotonic() - connected_at
 
     async def run_forever(self, stop: asyncio.Event) -> None:
-        attempt = 0
         while not stop.is_set():
+            connection_uptime = 0.0
             try:
-                await self.consume_once(stop)
+                connection_uptime = await self.consume_once(stop)
                 if stop.is_set():
                     return
             except (aiohttp.ClientError, TimeoutError, OSError):
                 pass
+            if connection_uptime >= self._stable_reset_seconds:
+                self._backoff.reset()
             self._pipeline.health.mark_disconnect()
-            cap = min(self._max_delay, self._base_delay * (2**attempt))
-            attempt = min(attempt + 1, 30)
             try:
-                await asyncio.wait_for(stop.wait(), timeout=random.uniform(0, cap))
+                await asyncio.wait_for(stop.wait(), timeout=self._backoff.next_delay())
             except TimeoutError:
                 continue
