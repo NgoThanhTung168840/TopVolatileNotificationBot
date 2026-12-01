@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Any
 
@@ -15,6 +16,7 @@ from app.exceptions import (
     BinanceRestError,
     BinanceUnavailableError,
 )
+from app.models import BookTicker
 
 Sleep = Callable[[float], Awaitable[None]]
 
@@ -77,18 +79,31 @@ class BinanceRestClient:
             raise BinancePayloadError("24hr ticker response must be an array of objects")
         return payload
 
+    async def book_ticker(self, symbols: Sequence[str]) -> tuple[BookTicker, ...]:
+        """Fetch best bid/ask for a non-empty preliminary symbol list."""
+        normalized = tuple(dict.fromkeys(symbol.upper() for symbol in symbols if symbol))
+        if not normalized:
+            raise ValueError("symbols must not be empty")
+        payload = await self._get(
+            "/api/v3/ticker/bookTicker",
+            params={"symbols": json.dumps(normalized, separators=(",", ":"))},
+        )
+        if not isinstance(payload, list):
+            raise BinancePayloadError("bookTicker response must be an array")
+        return tuple(BookTicker.from_payload(item) for item in payload)
+
     async def _ensure_session(self) -> aiohttp.ClientSession:
         if self._session is None:
             self._session = aiohttp.ClientSession(timeout=self._timeout)
         return self._session
 
-    async def _get(self, path: str) -> Any:
+    async def _get(self, path: str, *, params: Mapping[str, str] | None = None) -> Any:
         session = await self._ensure_session()
         last_error: BaseException | None = None
         for attempt in range(1, self._max_attempts + 1):
             try:
                 async with session.get(
-                    f"{self._base_url}{path}", timeout=self._timeout
+                    f"{self._base_url}{path}", params=params, timeout=self._timeout
                 ) as response:
                     self._capture_weight_headers(response.headers)
                     if response.status == 418:

@@ -85,3 +85,26 @@ class CatalogEntry:
     base_asset: str
     quote_asset: str
     quote_volume_24h: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class BookTicker:
+    """Best bid and ask returned by Binance bookTicker."""
+
+    symbol: str
+    bid_price: Decimal
+    ask_price: Decimal
+
+    @classmethod
+    def from_payload(cls, payload: Any) -> BookTicker:
+        if not isinstance(payload, dict):
+            raise BinancePayloadError("bookTicker must be an object")
+        try:
+            symbol = str(payload["symbol"]).upper()
+            bid_price = parse_decimal(payload["bidPrice"], "bidPrice")
+            ask_price = parse_decimal(payload["askPrice"], "askPrice")
+        except KeyError as error:
+            raise BinancePayloadError(f"bookTicker missing {error.args[0]}") from error
+        if not symbol:
+            raise BinancePayloadError("bookTicker symbol must not be empty")
+        return cls(symbol=symbol, bid_price=bid_price, ask_price=ask_price)

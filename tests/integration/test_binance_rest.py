@@ -51,10 +51,12 @@ class FakeSession:
     def __init__(self, *outcomes: FakeResponse | BaseException) -> None:
         self.outcomes = list(outcomes)
         self.requested_urls: list[str] = []
+        self.requested_kwargs: list[dict[str, Any]] = []
         self.closed = False
 
-    def get(self, url: str, **_kwargs: Any) -> FakeResponse:
+    def get(self, url: str, **kwargs: Any) -> FakeResponse:
         self.requested_urls.append(url)
+        self.requested_kwargs.append(kwargs)
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, BaseException):
             raise outcome
@@ -96,6 +98,17 @@ async def test_mock_rest_builds_expected_catalog() -> None:
         f"{BASE_URL}/api/v3/exchangeInfo",
         f"{BASE_URL}/api/v3/ticker/24hr",
     ]
+
+
+@pytest.mark.asyncio
+async def test_book_ticker_sends_one_symbols_query_and_parses_quotes() -> None:
+    client, session = client_with(FakeResponse(payload=fixture("book_ticker.json")))
+
+    quotes = await client.book_ticker(["coin01usdt", "COIN02USDT", "COIN01USDT"])
+
+    assert [quote.symbol for quote in quotes][:2] == ["COIN01USDT", "COIN02USDT"]
+    assert session.requested_urls == [f"{BASE_URL}/api/v3/ticker/bookTicker"]
+    assert session.requested_kwargs[0]["params"] == {"symbols": '["COIN01USDT","COIN02USDT"]'}
 
 
 @pytest.mark.asyncio

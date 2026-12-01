@@ -1,0 +1,8 @@
+[
+  {"symbol": "COIN01USDT", "bidPrice": "100.00", "askPrice": "100.02"},
+  {"symbol": "COIN02USDT", "bidPrice": "50.00", "askPrice": "50.01"},
+  {"symbol": "COIN03USDT", "bidPrice": "20.00", "askPrice": "20.005"},
+  {"symbol": "COIN04USDT", "bidPrice": "10.00", "askPrice": "10.001"},
+  {"symbol": "COIN05USDT", "bidPrice": "5.00", "askPrice": "5.001"},
+  {"symbol": "COIN06USDT", "bidPrice": "2.00", "askPrice": "2.001"}
+]
