@@ -1,0 +1,8 @@
+[
+  {"symbol": "BTCUSDT", "quoteVolume": "5000000"},
+  {"symbol": "ETHUSDT", "quoteVolume": "4999999.99"},
+  {"symbol": "HALTUSDT", "quoteVolume": "9000000"},
+  {"symbol": "ETHBTC", "quoteVolume": "99999999"},
+  {"symbol": "FDUSDUSDT", "quoteVolume": "8000000"},
+  {"symbol": "NOSPOTUSDT", "quoteVolume": "8000000"}
+]
