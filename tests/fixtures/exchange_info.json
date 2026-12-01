@@ -1,0 +1,54 @@
+{
+  "timezone": "UTC",
+  "serverTime": 1700000000000,
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "status": "TRADING",
+      "baseAsset": "BTC",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true,
+      "permissions": ["SPOT"]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "status": "TRADING",
+      "baseAsset": "ETH",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true,
+      "permissions": ["SPOT"]
+    },
+    {
+      "symbol": "HALTUSDT",
+      "status": "HALT",
+      "baseAsset": "HALT",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true,
+      "permissions": ["SPOT"]
+    },
+    {
+      "symbol": "ETHBTC",
+      "status": "TRADING",
+      "baseAsset": "ETH",
+      "quoteAsset": "BTC",
+      "isSpotTradingAllowed": true,
+      "permissions": ["SPOT"]
+    },
+    {
+      "symbol": "FDUSDUSDT",
+      "status": "TRADING",
+      "baseAsset": "FDUSD",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true,
+      "permissions": ["SPOT"]
+    },
+    {
+      "symbol": "NOSPOTUSDT",
+      "status": "TRADING",
+      "baseAsset": "NOSPOT",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": false,
+      "permissions": []
+    }
+  ]
+}

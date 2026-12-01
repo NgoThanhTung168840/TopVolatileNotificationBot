@@ -11,3 +11,23 @@ class ConfigurationError(ApplicationError):
 
 class LifecycleError(ApplicationError):
     """Raised when the application cannot start or stop cleanly."""
+
+
+class BinanceRestError(ApplicationError):
+    """Base class for Binance REST failures."""
+
+
+class BinancePayloadError(BinanceRestError):
+    """Raised when Binance returns a malformed or incompatible payload."""
+
+
+class BinanceRateLimitError(BinanceRestError):
+    """Raised after a request remains rate limited after bounded retries."""
+
+
+class BinanceIpBanError(BinanceRestError):
+    """Raised immediately when Binance reports an HTTP 418 IP ban."""
+
+
+class BinanceUnavailableError(BinanceRestError):
+    """Raised when Binance is unavailable after bounded retries."""
