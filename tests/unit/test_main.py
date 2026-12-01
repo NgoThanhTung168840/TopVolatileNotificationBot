@@ -10,14 +10,21 @@ from app.exceptions import ConfigurationError
 from app.main import main, run
 
 
-def test_run_exits_without_network() -> None:
+def test_run_executes_injected_runner_without_network() -> None:
     settings = load_settings(
         None,
         TELEGRAM_BOT_TOKEN="placeholder",
         TELEGRAM_CHAT_ID=-1,
     )
 
-    assert run(settings) is None
+    called = False
+
+    async def fake_runner(_settings: object) -> None:
+        nonlocal called
+        called = True
+
+    assert run(settings, fake_runner) is None
+    assert called
 
 
 def test_main_returns_configuration_error_without_required_environment(

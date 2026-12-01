@@ -4,9 +4,9 @@ Bot báo cáo Top 5 ứng viên Binance Spot có biên độ ngắn hạn cao, t
 
 ## Trạng thái
 
-Các lớp nền hiện có gồm cấu hình typed, Binance REST/WebSocket, bucket 1 giây,
-window/metrics và các primitive phục hồi cho tiến trình chạy dài hạn. Pipeline báo cáo
-và Telegram được tích hợp ở các đợt riêng; entrypoint hiện vẫn chỉ kiểm tra cấu hình.
+Ứng dụng đã nối catalog Binance, WebSocket kline một giây, window/metrics, lựa chọn
+Top 5, Telegram và scheduler năm phút trong một graceful runtime. Các counters pilot
+chỉ tồn tại trong RAM; bot không ghi lịch sử thị trường hoặc log nghiệp vụ bền vững.
 
 ## Yêu cầu
 
@@ -40,7 +40,8 @@ mypy app
 python -m app.main
 ```
 
-Ở trạng thái nhánh hiện tại, lệnh trên validate cấu hình và thoát sạch, không gọi mạng.
+Lệnh trên chạy bot liên tục và dùng cấu hình thật trong .env. Bộ test không gọi
+entrypoint live và thay toàn bộ Binance/Telegram bằng fake.
 
 ## Vận hành bằng Docker Compose
 
@@ -83,3 +84,4 @@ dụng fail fast với mã thoát khác `0`; nội dung secret không xuất hi�
 - `docs/Tai lieu nghiep vu Bot Top 5 Ung Vien Binance Spot.md`
 - `docs/Tai lieu trien khai chi tiet Bot Top 5 Ung Vien Binance Spot.md`
 - `docs/Ke hoach cac dot trien khai Bot Top 5 Ung Vien Binance Spot.md`
+- `docs/Pilot and Soak Runbook.md`
