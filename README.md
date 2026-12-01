@@ -4,7 +4,9 @@ Bot báo cáo Top 5 ứng viên Binance Spot có biên độ ngắn hạn cao, t
 
 ## Trạng thái
 
-Đợt 0 đã dựng bộ khung dự án, cấu hình typed, quality tools và kiểm thử lifecycle. Các kết nối Binance và Telegram được bổ sung ở các đợt sau.
+Các lớp nền hiện có gồm cấu hình typed, Binance REST/WebSocket, bucket 1 giây,
+window/metrics và các primitive phục hồi cho tiến trình chạy dài hạn. Pipeline báo cáo
+và Telegram được tích hợp ở các đợt riêng; entrypoint hiện vẫn chỉ kiểm tra cấu hình.
 
 ## Yêu cầu
 
@@ -32,13 +34,49 @@ ruff format --check app tests
 mypy app
 ```
 
-## Chạy bootstrap
+## Chạy ứng dụng
 
 ```powershell
 python -m app.main
 ```
 
-Đợt 0 chỉ validate cấu hình và thoát sạch, không gọi mạng.
+Ở trạng thái nhánh hiện tại, lệnh trên validate cấu hình và thoát sạch, không gọi mạng.
+
+## Vận hành bằng Docker Compose
+
+Tạo `.env` từ file mẫu và điền Telegram token/chat ID. Không đưa `.env` vào image
+hoặc Git.
+
+```powershell
+Copy-Item .env.example .env
+docker compose build
+docker compose up -d
+docker compose ps
+docker compose down
+```
+
+Image cài dependency runtime từ `requirements.lock`; khi nâng dependency cần cập
+nhật lock file và chạy lại toàn bộ quality gate trước khi build.
+
+Container chạy bằng UID/GID `10001`, filesystem chỉ đọc, chỉ cho phép ghi tạm ở
+`/tmp`, bỏ toàn bộ Linux capabilities và không mount volume dữ liệu. Chính sách
+`restart: unless-stopped` cho phép Docker khởi động lại tiến trình khi runtime hoàn
+chỉnh thoát vì lỗi fatal. Không expose cổng vì bot chỉ tạo kết nối outbound.
+
+### Phục hồi và tắt an toàn
+
+- Reconnect dùng exponential backoff có full jitter, giới hạn bởi
+  `RECONNECT_MAX_SECONDS`.
+- Sau `STABLE_CONNECTION_RESET_SECONDS` ổn định, attempt được reset.
+- Cảnh báo quản trị cùng loại bị chặn lặp trong
+  `ADMIN_ALERT_COOLDOWN_SECONDS`.
+- Runtime dùng một stop event chung; SIGINT/SIGTERM yêu cầu các task được cancel và
+  await trước khi đóng session HTTP/WebSocket.
+- Health counters/timestamp chỉ nằm trong RAM và mất khi container restart; bot
+  không ghi lịch sử thị trường hoặc file log.
+
+Kiểm tra trạng thái bằng `docker compose ps`. Khi cấu hình bắt buộc bị thiếu, ứng
+dụng fail fast với mã thoát khác `0`; nội dung secret không xuất hiện trong lỗi.
 
 ## Tài liệu
 
