@@ -11,3 +11,7 @@ class ConfigurationError(ApplicationError):
 
 class LifecycleError(ApplicationError):
     """Raised when the application cannot start or stop cleanly."""
+
+
+class MarketDataError(ApplicationError):
+    """Raised when Binance market data cannot be parsed or consumed safely."""
