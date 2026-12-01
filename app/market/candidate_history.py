@@ -30,9 +30,13 @@ class CandidateHistory:
         self._streaks: dict[str, int] = {}
 
     def update(self, candidates: tuple[RankedCandidate, ...]) -> tuple[CandidateReportEntry, ...]:
-        current_symbols = {candidate.symbol for candidate in candidates}
+        entries = self.preview(candidates)
+        self.commit(entries)
+        return entries
+
+    def preview(self, candidates: tuple[RankedCandidate, ...]) -> tuple[CandidateReportEntry, ...]:
+        """Classify a report without advancing history before delivery succeeds."""
         entries: list[CandidateReportEntry] = []
-        next_streaks: dict[str, int] = {}
         for candidate in candidates:
             previous_rank = self._previous_ranks.get(candidate.symbol)
             if previous_rank is None:
@@ -42,14 +46,12 @@ class CandidateHistory:
                 status = _movement(previous_rank, candidate.rank)
                 streak = self._streaks.get(candidate.symbol, 0) + 1
             entries.append(CandidateReportEntry(candidate, status, streak))
-            next_streaks[candidate.symbol] = streak
-        self._previous_ranks = {
-            candidate.symbol: candidate.rank
-            for candidate in candidates
-            if candidate.symbol in current_symbols
-        }
-        self._streaks = next_streaks
         return tuple(entries)
+
+    def commit(self, entries: tuple[CandidateReportEntry, ...]) -> None:
+        """Advance in-memory state after the corresponding report is accepted."""
+        self._previous_ranks = {entry.candidate.symbol: entry.candidate.rank for entry in entries}
+        self._streaks = {entry.candidate.symbol: entry.consecutive_reports for entry in entries}
 
 
 def _movement(previous_rank: int, current_rank: int) -> CandidateStatus:

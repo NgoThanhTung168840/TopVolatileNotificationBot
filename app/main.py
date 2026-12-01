@@ -1,21 +1,22 @@
-"""Application entry point for the bootstrap phase."""
+"""Application entry point."""
 
 from __future__ import annotations
 
+import asyncio
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Coroutine, Sequence
+from typing import Any
 
 from app.config import Settings, load_settings
-from app.exceptions import ConfigurationError
+from app.exceptions import ApplicationError, ConfigurationError
+from app.live import run_live
+
+Runner = Callable[[Settings], Coroutine[Any, Any, None]]
 
 
-def run(settings: Settings) -> None:
-    """Execute the bootstrap lifecycle without external network side effects.
-
-    Later phases replace this bootstrap hook with the asynchronous REST, WebSocket,
-    scheduling, and notification runtime.
-    """
-    del settings
+def run(settings: Settings, runner: Runner = run_live) -> None:
+    """Run the asynchronous application until graceful shutdown."""
+    asyncio.run(runner(settings))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -27,7 +28,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(str(error), file=sys.stderr)
         return 2
 
-    run(settings)
+    try:
+        run(settings)
+    except (ApplicationError, OSError, RuntimeError) as error:
+        print(f"Runtime failed: {type(error).__name__}", file=sys.stderr)
+        return 1
     return 0
 
 
