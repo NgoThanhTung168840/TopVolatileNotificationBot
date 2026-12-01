@@ -31,3 +31,7 @@ class BinanceIpBanError(BinanceRestError):
 
 class BinanceUnavailableError(BinanceRestError):
     """Raised when Binance is unavailable after bounded retries."""
+
+
+class MarketDataError(ApplicationError):
+    """Raised when Binance market data cannot be parsed or consumed safely."""
