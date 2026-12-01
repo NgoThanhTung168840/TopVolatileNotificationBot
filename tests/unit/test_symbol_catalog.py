@@ -64,13 +64,13 @@ class FailingClient:
         raise AssertionError("must not be called")
 
 
-@pytest.mark.asyncio
-async def test_refresh_failure_retains_last_good_catalog() -> None:
+def test_refresh_failure_retains_last_good_catalog() -> None:
     catalog = make_catalog()
     catalog._entries = catalog.build(load_json("exchange_info.json"), load_json("ticker_24hr.json"))
     catalog._client = cast(BinanceRestClient, FailingClient())
 
+    refresh = catalog.refresh()
     with pytest.raises(BinanceUnavailableError):
-        await catalog.refresh()
+        refresh.send(None)
 
     assert [entry.symbol for entry in catalog.entries] == ["BTCUSDT"]
