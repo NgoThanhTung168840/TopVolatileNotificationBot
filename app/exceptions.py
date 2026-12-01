@@ -35,3 +35,7 @@ class BinanceUnavailableError(BinanceRestError):
 
 class MarketDataError(ApplicationError):
     """Raised when Binance market data cannot be parsed or consumed safely."""
+
+
+class TelegramError(ApplicationError):
+    """Raised when Telegram rejects or cannot confirm a request."""

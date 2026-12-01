@@ -12,6 +12,7 @@ dependencies = [
   "aiohttp>=3.11,<4",
   "pydantic>=2.10,<3",
   "pydantic-settings>=2.7,<3",
+  "tzdata>=2025.1",
 ]
 
 [project.optional-dependencies]

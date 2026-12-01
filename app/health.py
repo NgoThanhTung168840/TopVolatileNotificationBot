@@ -13,6 +13,7 @@ class IngestionHealth:
     queue_overflow_count: int = 0
     disconnect_count: int = 0
     parse_error_count: int = 0
+    telegram_failure_count: int = 0
 
     def mark_queue_overflow(self) -> None:
         self.degraded = True
@@ -25,3 +26,7 @@ class IngestionHealth:
     def mark_parse_error(self) -> None:
         self.degraded = True
         self.parse_error_count += 1
+
+    def mark_telegram_failure(self) -> None:
+        self.degraded = True
+        self.telegram_failure_count += 1
