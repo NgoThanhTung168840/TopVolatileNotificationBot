@@ -26,6 +26,22 @@ def test_valid_configuration_is_normalized() -> None:
     assert "unit-test-placeholder" not in repr(settings)
 
 
+def test_dotenv_accepts_csv_exclusion_lists(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "TELEGRAM_BOT_TOKEN=unit-test-placeholder\n"
+        "TELEGRAM_CHAT_ID=-1001234567890\n"
+        "EXCLUDED_SYMBOLS=BTCUSDT,ETHUSDT\n"
+        "EXCLUDED_BASE_ASSETS=USDC,FDUSD\n",
+        encoding="utf-8",
+    )
+
+    settings = load_settings(env_file)
+
+    assert settings.EXCLUDED_SYMBOLS == ("BTCUSDT", "ETHUSDT")
+    assert settings.EXCLUDED_BASE_ASSETS == ("USDC", "FDUSD")
+
+
 def test_missing_required_configuration_has_secret_safe_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

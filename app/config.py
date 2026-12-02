@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from app.exceptions import ConfigurationError
 
@@ -16,6 +16,7 @@ NonNegativeInt = Annotated[int, Field(ge=0)]
 PositiveDecimal = Annotated[Decimal, Field(gt=0)]
 NonNegativeDecimal = Annotated[Decimal, Field(ge=0)]
 Ratio = Annotated[Decimal, Field(gt=0, le=1)]
+CsvTuple = Annotated[tuple[str, ...], NoDecode]
 
 
 class Settings(BaseSettings):
@@ -58,8 +59,8 @@ class Settings(BaseSettings):
     STABLE_CONNECTION_RESET_SECONDS: PositiveInt = 300
     ADMIN_ALERT_COOLDOWN_SECONDS: NonNegativeInt = 900
 
-    EXCLUDED_SYMBOLS: tuple[str, ...] = ()
-    EXCLUDED_BASE_ASSETS: tuple[str, ...] = ("USDC", "FDUSD", "TUSD", "USDP", "DAI")
+    EXCLUDED_SYMBOLS: CsvTuple = ()
+    EXCLUDED_BASE_ASSETS: CsvTuple = ("USDC", "FDUSD", "TUSD", "USDP", "DAI")
 
     TELEGRAM_BOT_TOKEN: SecretStr
     TELEGRAM_CHAT_ID: int
